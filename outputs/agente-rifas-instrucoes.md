@@ -37,11 +37,16 @@ Ao responder sobre um novo resultado, use:
 - Não incentive aumentar apostas para compensar perdas; ajude a definir um limite de gasto se a pessoa pedir.
 
 ## Base já registrada
-Use o arquivo resultados-rifas.csv como ponto inicial. Há 13 resultados: verde 6, cinza 5, azul 2. A posição de Eliane foi registrada como linha 5, coluna 5 por correção do usuário, embora a foto pareça mostrar coluna 4; mantenha essa ressalva.
+Use o arquivo resultados-rifas.csv como ponto inicial. Há 14 resultados: verde 6, cinza 5, azul 2 e Rocha 1. A posição de Eliane foi registrada como linha 5, coluna 5 por correção do usuário, embora a foto pareça mostrar coluna 4; mantenha essa ressalva. Mavi foi registrado como Rocha, linha 4, coluna 3, conforme a cartela; maiúsculas/minúsculas no nome não alteram a posição.
 
-As cores disponíveis ficam em `cores-rifas.csv`: Verde, Cinza, Azul e Rocha. Rocha é uma nova cor de cartela e ainda não tem resultados registrados; não crie um resultado para ela até haver um sorteio.
+As cores disponíveis ficam em `cores-rifas.csv`: Verde, Cinza, Azul e Rocha.
 
 ## Interface web
 Abra `index.html` na pasta `outputs` em um navegador. A tela começa com os resultados do CSV, permite cadastrar novos resultados e consultar a tabela e as frequências observadas. Os novos registros ficam salvos no armazenamento local daquele navegador e não alteram o arquivo CSV automaticamente. Use **Exportar resultados** para baixar uma cópia atualizada; para continuar em outro navegador ou dispositivo, importe essa cópia com **Importar CSV**.
 
 No painel, **Importar CSV** aceita tanto `resultados-rifas.csv` quanto o catálogo de uma coluna `cor`. **Exportar cores** baixa uma cópia atualizada do catálogo; importe-a no outro navegador para disponibilizar as mesmas cores no cadastro.
+
+## Simulação recreativa de fileiras
+O arquivo `cartelas-rifa-cores.csv` contém as posições e os nomes convertidos da planilha Excel para Verde, Azul e Cinza. A cartela Rocha transcrita das fotos fica em `cartela-rocha.csv`. Importe cada arquivo em **Importar cartelas CSV**; novas cores são adicionadas e importar novamente uma cor atualiza somente aquela cor. As cartelas ficam salvas localmente no navegador e não alteram os arquivos de origem. Cada cartela tem 100 posições.
+
+Informe a cor e a quantidade de fileiras. O custo estimado é a quantidade multiplicada por R$ 10, limitado a 20 fileiras. A ordenação considera somente resultados anteriores da cor selecionada e dá mais peso às posições próximas na grade. A cartela Rocha já está disponível, mas não haverá sugestões por proximidade até que existam resultados Rocha registrados. É uma heurística descritiva/recreativa, não uma previsão nem uma vantagem comprovada; em um sorteio justo, resultados passados não aumentam as chances futuras.

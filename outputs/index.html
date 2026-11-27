@@ -361,6 +361,36 @@
     .form-hint { color: var(--muted); font-size: 11px; }
     .feedback { min-height: 16px; margin-top: 10px; color: var(--red); font-size: 12px; }
 
+    .suggestion-panel { margin-top: 17px; padding: 20px; }
+    .suggestion-controls { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(130px, .7fr) auto auto; align-items: end; gap: 12px; }
+    .suggestion-controls .field select, .suggestion-controls .field input {
+      width: 100%;
+      min-height: 39px;
+      padding: 8px 10px;
+      border: 1px solid #e1e6df;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .cost-summary { min-height: 39px; display: grid; align-content: center; gap: 2px; padding: 0 11px; border-radius: 8px; background: #f3f6f1; }
+    .cost-label { color: var(--muted); font-size: 10px; }
+    .cost-value { color: var(--green-dark); font-size: 14px; font-weight: 750; }
+    .suggestion-note { margin: 13px 0 0; padding: 11px 12px; border-radius: 9px; color: #657269; background: #f7f8f5; font-size: 11px; line-height: 1.55; }
+    .suggestion-feedback { min-height: 18px; margin: 10px 0 0; color: var(--red); font-size: 12px; }
+    .suggestion-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .suggestion-results:empty { display: none; }
+    .suggestion-method { margin-top: 8px; color: #78827b; font-size: 11px; line-height: 1.55; }
+    .suggestion-method summary { width: fit-content; color: var(--green-dark); cursor: pointer; font-weight: 650; }
+    .suggestion-method p { margin: 7px 0 0; }
+    .suggestion-row { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .suggestion-row-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    .suggestion-rank { color: var(--green-dark); font-size: 13px; font-weight: 720; }
+    .suggestion-score { color: #7a857d; font-size: 10px; text-align: right; }
+    .suggestion-names { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .suggestion-name { min-width: 0; padding: 7px 5px; border-radius: 7px; background: #f6f7f4; text-align: center; }
+    .suggestion-column { display: block; margin-bottom: 4px; color: #929b94; font-size: 9px; }
+    .suggestion-person { display: block; overflow-wrap: anywhere; color: #46534a; font-size: 10px; font-weight: 600; }
+
     .footer-note {
       margin-top: 19px;
       color: #939b94;
@@ -396,6 +426,9 @@
       .field-wide { grid-column: span 2; }
       .form-footer { align-items: flex-start; flex-direction: column; }
       .form-footer .button { width: 100%; }
+      .suggestion-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .suggestion-controls > .button { width: 100%; }
+      .suggestion-results { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 380px) {
@@ -404,6 +437,7 @@
       .stat-foot { font-size: 10px; }
       .form-grid { grid-template-columns: 1fr; }
       .field-wide { grid-column: auto; }
+      .suggestion-controls { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -418,7 +452,7 @@
       </nav>
       <div class="sidebar-note">
         <strong>Seus dados ficam aqui</strong>
-        Os resultados são salvos neste navegador. Exporte o CSV para guardar uma cópia ou usar em outro dispositivo.
+        Resultados e cartelas importados ficam neste navegador. Guarde os arquivos CSV de origem para usar em outro dispositivo.
       </div>
     </aside>
 
@@ -487,6 +521,43 @@
             <div class="line-chart" id="line-chart"></div>
           </section>
         </div>
+
+        <section class="card suggestion-panel" aria-labelledby="suggestion-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="suggestion-title">Simular fileiras</h2>
+              <p class="panel-description">Ordenação recreativa por proximidade dos resultados anteriores da mesma cor.</p>
+            </div>
+            <span class="sample-tag">R$ 10 por fileira</span>
+          </div>
+          <div class="suggestion-controls">
+            <div class="field">
+              <label for="suggest-color">Cor da cartela</label>
+              <select id="suggest-color"></select>
+            </div>
+            <div class="field">
+              <label for="suggest-lines">Quantidade de fileiras</label>
+              <input id="suggest-lines" type="number" min="1" max="20" step="1" value="3">
+            </div>
+            <div class="cost-summary" aria-live="polite">
+              <span class="cost-label">Custo estimado</span>
+              <span class="cost-value" id="suggest-cost">R$ 30,00</span>
+            </div>
+            <button class="button button-primary" id="generate-suggestions" type="button">Ver sugestões</button>
+          </div>
+          <p class="suggestion-note">A ordenação compara cada fileira com os resultados anteriores da mesma cor. É uma forma recreativa de explorar o histórico, não uma previsão: em um sorteio justo, não aumenta a chance de ganhar. Jogue apenas um valor que possa gastar.</p>
+          <details class="suggestion-method">
+            <summary>Como o índice é calculado</summary>
+            <p>Para cada resultado anterior da mesma cor, calcula-se a distância entre sua posição e as cinco posições de cada fileira (diferença de linha + diferença de coluna). Posições mais próximas recebem peso maior: 1 ÷ (1 + distância). A média dessas cinco posições é somada para ordenar as fileiras. O índice não é uma probabilidade.</p>
+          </details>
+          <p class="suggestion-feedback" id="suggestion-feedback" role="status" aria-live="polite"></p>
+          <div class="suggestion-results" id="suggestion-results"></div>
+          <div class="form-footer">
+            <span class="form-hint" id="cards-status">Importe a cartela convertida para CSV para mostrar os nomes de cada fileira.</span>
+            <button class="button button-secondary" id="import-cards-button" type="button">Importar cartelas CSV</button>
+            <input id="cards-file" type="file" accept=".csv,text/csv" hidden>
+          </div>
+        </section>
 
         <section class="card form-card" id="form-card" hidden aria-labelledby="form-title">
           <div class="panel-heading">
@@ -562,6 +633,8 @@
     "use strict";
     const STORAGE_KEY = "rifas-resultados-v1";
     const COLORS_STORAGE_KEY = "rifas-cores-v1";
+    const CARDS_STORAGE_KEY = "rifas-cartelas-v1";
+    const LINE_PRICE = 10;
     const INITIAL_COLORS = ["Verde", "Cinza", "Azul", "Rocha"];
     const INITIAL_RESULTS = [
       { id: 1, color: "Verde", winner: "Eliane", row: 5, column: 5, observation: "Coluna conforme correção do usuário, embora a foto pareça apontar coluna 4" },
@@ -576,7 +649,8 @@
       { id: 10, color: "Verde", winner: "Bruna", row: 5, column: 4, observation: "" },
       { id: 11, color: "Azul", winner: "Janaína", row: 11, column: 4, observation: "Rodada diferente do registro cinza" },
       { id: 12, color: "Verde", winner: "Dirce", row: 17, column: 4, observation: "" },
-      { id: 13, color: "Cinza", winner: "Marcela", row: 10, column: 1, observation: "" }
+      { id: 13, color: "Cinza", winner: "Marcela", row: 10, column: 1, observation: "" },
+      { id: 14, color: "Rocha", winner: "Mavi", row: 4, column: 3, observation: "Nome e posição conferidos na cartela Rocha" }
     ];
 
     const elements = {
@@ -595,7 +669,14 @@
       formCard: document.getElementById("form-card"),
       feedback: document.getElementById("form-feedback"),
       importFile: document.getElementById("import-file"),
-      colorsList: document.getElementById("known-colors")
+      colorsList: document.getElementById("known-colors"),
+      cardsFile: document.getElementById("cards-file"),
+      cardsStatus: document.getElementById("cards-status"),
+      suggestionColor: document.getElementById("suggest-color"),
+      suggestionLines: document.getElementById("suggest-lines"),
+      suggestionCost: document.getElementById("suggest-cost"),
+      suggestionFeedback: document.getElementById("suggestion-feedback"),
+      suggestionResults: document.getElementById("suggestion-results")
     };
 
     function validResult(result) {
@@ -630,6 +711,7 @@
 
     let results = loadResults();
     let availableColors = loadColors();
+    let cards = loadCards();
 
     function normalizeColors(colors) {
       const unique = new Map();
@@ -668,6 +750,56 @@
       }
     }
 
+    function validCardSet(value) {
+      if (!Array.isArray(value)) return false;
+      const seenColors = new Set();
+      return value.every((card) => {
+        if (!card || typeof card.color !== "string" || !card.color.trim() || !Array.isArray(card.positions)) return false;
+        const color = card.color.trim().toLocaleLowerCase("pt-BR");
+        if (seenColors.has(color) || card.positions.length !== 100) return false;
+        seenColors.add(color);
+        const seenPositions = new Set();
+        return card.positions.every((position) => {
+          if (!position || !Number.isInteger(Number(position.row)) || Number(position.row) < 1 || Number(position.row) > 20 ||
+              !Number.isInteger(Number(position.column)) || Number(position.column) < 1 || Number(position.column) > 5 ||
+              typeof position.name !== "string" || !position.name.trim()) return false;
+          const key = Number(position.row) + ":" + Number(position.column);
+          if (seenPositions.has(key)) return false;
+          seenPositions.add(key);
+          return true;
+        }) && seenPositions.size === 100;
+      });
+    }
+
+    function loadCards() {
+      try {
+        const saved = localStorage.getItem(CARDS_STORAGE_KEY);
+        if (saved === null) return [];
+        const parsed = JSON.parse(saved);
+        if (!validCardSet(parsed)) throw new Error("As cartelas salvas estão incompletas ou inválidas.");
+        return parsed;
+      } catch (error) {
+        alert("Não foi possível carregar as cartelas salvas: " + error.message + " Importe novamente o CSV de cartelas.");
+        return [];
+      }
+    }
+
+    function saveCards(nextCards) {
+      try {
+        localStorage.setItem(CARDS_STORAGE_KEY, JSON.stringify(nextCards));
+        cards = nextCards;
+        return true;
+      } catch (error) {
+        alert("Não foi possível salvar as cartelas neste navegador: " + error.message + " Importe o CSV novamente quando precisar.");
+        return false;
+      }
+    }
+
+    function findCard(color) {
+      const normalized = color.toLocaleLowerCase("pt-BR");
+      return cards.find((card) => card.color.toLocaleLowerCase("pt-BR") === normalized);
+    }
+
     function saveResults(nextResults) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nextResults));
@@ -698,7 +830,8 @@
     function renderSummary() {
       const colors = new Map(normalizeColors([
         ...availableColors,
-        ...results.map((result) => result.color)
+        ...results.map((result) => result.color),
+        ...cards.map((card) => card.color)
       ]).map((color) => [color, 0]));
       const rows = new Map();
       const columns = new Set();
@@ -786,6 +919,163 @@
     function render() {
       renderSummary();
       renderTable();
+      renderSuggestionControls();
+      updateEstimatedCost();
+      elements.suggestionResults.replaceChildren();
+      elements.suggestionFeedback.textContent = "";
+    }
+
+    function renderSuggestionControls() {
+      const previousColor = elements.suggestionColor.value;
+      const colors = normalizeColors([
+        ...availableColors,
+        ...cards.map((card) => card.color)
+      ]);
+      elements.suggestionColor.replaceChildren();
+      const placeholder = node("option", "", cards.length ? "Selecione uma cor" : "Importe as cartelas para começar");
+      placeholder.value = "";
+      placeholder.disabled = true;
+      elements.suggestionColor.append(placeholder);
+
+      colors.forEach((color) => {
+        const option = node("option", "", findCard(color) ? color : color + " (cartela não importada)");
+        option.value = color;
+        option.disabled = !findCard(color);
+        elements.suggestionColor.append(option);
+      });
+
+      if (previousColor && findCard(previousColor)) {
+        elements.suggestionColor.value = previousColor;
+      } else if (cards.length) {
+        elements.suggestionColor.value = cards[0].color;
+      } else {
+        elements.suggestionColor.value = "";
+      }
+
+      elements.cardsStatus.textContent = cards.length
+        ? "Cartelas carregadas: " + cards.map((card) => card.color).join(", ") + " (100 posições por cor)."
+        : "Importe outputs/cartelas-rifa-cores.csv para mostrar os nomes de cada fileira.";
+    }
+
+    function updateEstimatedCost() {
+      const count = Number(elements.suggestionLines.value);
+      if (!Number.isInteger(count) || count < 1 || count > 20) {
+        elements.suggestionCost.textContent = "Informe 1–20";
+        return;
+      }
+      elements.suggestionCost.textContent = new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      }).format(count * LINE_PRICE);
+    }
+
+    function parseCardsCsv(text) {
+      const rows = parseCsv(text.replace(/^\uFEFF/, ""));
+      if (rows.length < 2) throw new Error("O arquivo está vazio ou não contém cartelas.");
+      const headers = rows[0].map((header) => header.trim().toLocaleLowerCase("pt-BR"));
+      const indexes = {
+        color: headers.indexOf("cor"),
+        row: headers.indexOf("linha"),
+        column: headers.indexOf("coluna"),
+        name: headers.indexOf("nome")
+      };
+      if (Object.values(indexes).some((index) => index < 0)) {
+        throw new Error("O CSV deve ter as colunas cor;linha;coluna;nome.");
+      }
+
+      const grouped = new Map();
+      rows.slice(1).forEach((cells, index) => {
+        const value = (key) => (cells[indexes[key]] || "").trim();
+        const color = value("color");
+        const row = Number(value("row"));
+        const column = Number(value("column"));
+        const name = value("name");
+        if (!color || !name || !Number.isInteger(row) || row < 1 || row > 20 ||
+            !Number.isInteger(column) || column < 1 || column > 5) {
+          throw new Error("O registro na linha " + (index + 2) + " tem dados inválidos.");
+        }
+        const colorKey = color.toLocaleLowerCase("pt-BR");
+        if (!grouped.has(colorKey)) grouped.set(colorKey, { color, positions: new Map() });
+        const group = grouped.get(colorKey);
+        const positionKey = row + ":" + column;
+        if (group.positions.has(positionKey)) {
+          throw new Error("A cartela " + color + " tem uma posição repetida na linha " + row + ", coluna " + column + ".");
+        }
+        group.positions.set(positionKey, { row, column, name });
+      });
+
+      const imported = [...grouped.values()].map((group) => {
+        if (group.positions.size !== 100) {
+          throw new Error("A cartela " + group.color + " precisa ter exatamente 100 posições únicas.");
+        }
+        return {
+          color: group.color,
+          positions: [...group.positions.values()].sort((a, b) => a.row - b.row || a.column - b.column)
+        };
+      });
+      if (!validCardSet(imported)) throw new Error("O CSV contém cartelas incompletas ou inválidas.");
+      return imported;
+    }
+
+    function showSuggestions() {
+      elements.suggestionFeedback.textContent = "";
+      elements.suggestionResults.replaceChildren();
+      const count = Number(elements.suggestionLines.value);
+      if (!Number.isInteger(count) || count < 1 || count > 20) {
+        elements.suggestionFeedback.textContent = "Informe de 1 a 20 fileiras.";
+        return;
+      }
+      const color = elements.suggestionColor.value;
+      const card = color && findCard(color);
+      if (!card) {
+        elements.suggestionFeedback.textContent = "Importe a cartela desta cor antes de gerar sugestões.";
+        return;
+      }
+      const history = results.filter((result) => result.color.toLocaleLowerCase("pt-BR") === color.toLocaleLowerCase("pt-BR"));
+      if (!history.length) {
+        elements.suggestionFeedback.textContent = "Ainda não há resultados registrados para " + color + "; não há histórico para ordenar as fileiras.";
+        return;
+      }
+
+      const rankedLines = Array.from({ length: 20 }, (_, index) => {
+        const row = index + 1;
+        const linePositions = card.positions.filter((position) => position.row === row);
+        const score = history.reduce((total, result) => {
+          const averageCloseness = linePositions.reduce((sum, position) => {
+            const distance = Math.abs(position.row - Number(result.row)) +
+              Math.abs(position.column - Number(result.column));
+            return sum + 1 / (1 + distance);
+          }, 0) / linePositions.length;
+          return total + averageCloseness;
+        }, 0);
+        const pastWins = history.filter((result) => Number(result.row) === row).length;
+        return { row, score, pastWins, positions: linePositions };
+      }).sort((a, b) => b.score - a.score || b.pastWins - a.pastWins || a.row - b.row);
+
+      rankedLines.slice(0, count).forEach((line, index) => {
+        const item = node("article", "suggestion-row");
+        const heading = node("div", "suggestion-row-heading");
+        heading.append(node("span", "suggestion-rank", "Opção " + (index + 1) + " · Linha " + line.row));
+        const scoreLabel = "Índice descritivo " + line.score.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+          " · " + line.pastWins + " resultado" + (line.pastWins === 1 ? "" : "s") + " nesta linha";
+        heading.append(node("span", "suggestion-score", scoreLabel));
+        const names = node("div", "suggestion-names");
+        line.positions.forEach((position) => {
+          const entry = node("div", "suggestion-name");
+          entry.append(
+            node("span", "suggestion-column", "Coluna " + position.column),
+            node("span", "suggestion-person", position.name)
+          );
+          names.append(entry);
+        });
+        item.append(heading, names);
+        elements.suggestionResults.append(item);
+      });
+
+      elements.suggestionFeedback.textContent = "Mostrando " + count + " fileira" + (count === 1 ? "" : "s") +
+        " ordenada" + (count === 1 ? "" : "s") + " pelo histórico de " + history.length + " resultado" +
+        (history.length === 1 ? "" : "s") + " da cor " + color + ". Custo estimado: " +
+        new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(count * LINE_PRICE) + ".";
     }
 
     function csvCell(value) {
@@ -939,6 +1229,35 @@
     });
 
     elements.search.addEventListener("input", renderTable);
+    elements.suggestionLines.addEventListener("input", updateEstimatedCost);
+    elements.suggestionColor.addEventListener("change", () => {
+      elements.suggestionResults.replaceChildren();
+      elements.suggestionFeedback.textContent = "";
+    });
+    document.getElementById("generate-suggestions").addEventListener("click", showSuggestions);
+    document.getElementById("import-cards-button").addEventListener("click", () => elements.cardsFile.click());
+    elements.cardsFile.addEventListener("change", async () => {
+      const file = elements.cardsFile.files && elements.cardsFile.files[0];
+      if (!file) return;
+      try {
+        const imported = parseCardsCsv(await file.text());
+        const positions = imported.reduce((total, card) => total + card.positions.length, 0);
+        const mergedCards = [
+          ...cards.filter((existing) => !imported.some((card) =>
+            card.color.toLocaleLowerCase("pt-BR") === existing.color.toLocaleLowerCase("pt-BR")
+          )),
+          ...imported
+        ];
+        if (!confirm("Importar/atualizar " + imported.length + " cartela(s) (" + positions + " posições)? As outras cores salvas serão mantidas.")) return;
+        if (!saveCards(mergedCards)) return;
+        if (!saveColors(normalizeColors([...availableColors, ...imported.map((card) => card.color)]))) return;
+        render();
+      } catch (error) {
+        alert("Não foi possível importar as cartelas: " + error.message);
+      } finally {
+        elements.cardsFile.value = "";
+      }
+    });
     document.getElementById("export-button").addEventListener("click", exportCsv);
     document.getElementById("export-colors-button").addEventListener("click", exportColorsCsv);
     document.getElementById("import-button").addEventListener("click", () => elements.importFile.click());

@@ -1,0 +1,5 @@
+# Local cartela files contain participant names; do not publish without review.
+/outputs/cartelas-rifa-cores.csv
+/outputs/cartela-rocha.csv
+/outputs/cartelas-rifa-cores.xlsx
+/outputs/~$cartelas-rifa-cores.xlsx
